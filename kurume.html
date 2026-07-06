@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>久留米記帳</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23141B2E'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='%23E8846B' font-family='sans-serif'%3E¥%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="久留米記帳">
+<meta name="theme-color" content="#141B2E">
+<style>
+  @font-face { font-family: 'system'; src: local('-apple-system'); }
+
+  :root{
+    --navy: #141B2E;
+    --navy-2: #1B2438;
+    --card: #F7F5F0;
+    --card-2: #FFFFFF;
+    --coral: #E8846B;
+    --coral-dim: #E8846B33;
+    --blue: #6B93B0;
+    --blue-dim: #6B93B033;
+    --ink: #1E2433;
+    --ink-soft: #5B6274;
+    --line: #E4E0D6;
+    --danger: #C4574B;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--navy);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .num {
+    font-family: 'SF Mono', 'Menlo', 'Roboto Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: var(--navy);
+    padding-bottom: 96px;
+    position: relative;
+  }
+
+  /* ---------- Header / Hero ---------- */
+  .hero {
+    padding: 28px 20px 22px;
+    background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after{
+    content: "";
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--coral-dim), transparent 70%);
+  }
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    position: relative;
+    z-index: 1;
+  }
+  .trip-label {
+    color: #9AA3B8;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+  .trip-days {
+    color: #9AA3B8;
+    font-size: 13px;
+    font-family: 'SF Mono', monospace;
+  }
+  .cash-remain {
+    position: relative;
+    z-index: 1;
+  }
+  .cash-remain .label {
+    color: #C7CCDA;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .cash-remain .amount {
+    color: #FFFFFF;
+    font-size: 44px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .cash-remain .amount .yen { font-size: 24px; color: var(--coral); margin-right: 2px; }
+  .cash-sub {
+    display: flex;
+    gap: 18px;
+    margin-top: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .cash-sub .item { font-size: 12px; color: #9AA3B8; }
+  .cash-sub .item .v { color: #E5E8EF; font-weight: 600; margin-left: 4px; }
+
+  /* ---------- Today strip ---------- */
+  .today-strip {
+    display: flex;
+    margin: 14px 20px 0;
+    background: var(--navy-2);
+    border-radius: 16px;
+    padding: 14px 16px;
+    position: relative;
+    z-index: 1;
+  }
+  .today-strip .col { flex: 1; }
+  .today-strip .col + .col { border-left: 1px solid #2A3450; padding-left: 16px; margin-left: 16px; }
+  .today-strip .t-label { font-size: 11px; color: #8892A8; margin-bottom: 4px; }
+  .today-strip .t-value { font-size: 18px; font-weight: 600; }
+  .today-strip .t-value.coral { color: var(--coral); }
+  .today-strip .t-value.blue { color: var(--blue); }
+
+  /* ---------- Body sections ---------- */
+  .section {
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    margin-top: 18px;
+    padding: 20px 18px 8px;
+    min-height: 50vh;
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .chip {
+    flex-shrink: 0;
+    padding: 7px 14px;
+    border-radius: 20px;
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .chip.active {
+    background: var(--ink);
+    color: var(--card);
+    border-color: var(--ink);
+  }
+
+  /* ---------- Day group ---------- */
+  .day-group { margin-bottom: 18px; }
+  .day-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 2px;
+    color: var(--ink-soft);
+    font-size: 12.5px;
+  }
+  .day-head .d-date { font-weight: 700; color: var(--ink); font-size: 13.5px; }
+  .day-head .d-total { font-family: 'SF Mono', monospace; }
+
+  .entry {
+    display: flex;
+    align-items: center;
+    background: var(--card-2);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--line);
+  }
+  .entry .tag-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+  .tag-dot.cash { background: var(--coral); }
+  .tag-dot.card { background: var(--blue); }
+  .entry .info { flex: 1; min-width: 0; }
+  .entry .cat { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .entry .memo { font-size: 12px; color: var(--ink-soft); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entry .amt { font-size: 15px; font-weight: 700; font-family: 'SF Mono', monospace; margin-left: 10px; flex-shrink: 0; }
+  .entry .amt.cash { color: var(--coral); }
+  .entry .amt.card { color: var(--blue); }
+  .entry { cursor: pointer; }
+  .entry:active { background: #F2EFE8; }
+  .entry .del {
+    margin-left: 4px;
+    color: #C9C3B5;
+    font-size: 20px;
+    padding: 0 2px;
+    flex-shrink: 0;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--ink-soft);
+    font-size: 13px;
+  }
+
+  /* ---------- FAB ---------- */
+  .fab {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 480px;
+    width: calc(100% - 40px);
+    z-index: 50;
+  }
+  .fab button {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 18px;
+    background: var(--coral);
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(232,132,107,0.4);
+  }
+  .fab button:active { transform: scale(0.98); }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(10,13,22,0.55);
+    z-index: 100;
+    display: none;
+    align-items: flex-end;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--card);
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    border-radius: 24px 24px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: var(--line);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+  .modal h3 { margin: 0 0 16px; font-size: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 6px; font-weight: 600; }
+  .field input, .field select {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    font-size: 16px;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus { outline: 2px solid var(--coral); border-color: var(--coral); }
+
+  .pay-toggle { display: flex; gap: 10px; }
+  .pay-toggle .opt {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: 2px solid var(--line);
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: var(--card-2);
+  }
+  .pay-toggle .opt.sel.cash { border-color: var(--coral); color: var(--coral); background: #FBEEE9; }
+  .pay-toggle .opt.sel.card { border-color: var(--blue); color: var(--blue); background: #EAF1F6; }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .cat-grid .c {
+    padding: 10px 4px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .cat-grid .c .emoji { font-size: 18px; display: block; margin-bottom: 2px; }
+  .cat-grid .c.sel { border-color: var(--ink); background: var(--ink); color: var(--card); }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .modal-actions button {
+    flex: 1;
+    padding: 14px;
+    border-radius: 14px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .btn-cancel { background: var(--card-2); color: var(--ink-soft); border: 1px solid var(--line) !important; }
+  .btn-save { background: var(--ink); color: var(--card); }
+
+  /* ---------- Setup modal ---------- */
+  .setup-note { font-size: 13px; color: var(--ink-soft); margin-bottom: 16px; line-height: 1.6; }
+
+  .backup-section {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .backup-title { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .backup-note { font-size: 12px; color: var(--ink-soft); line-height: 1.6; margin-bottom: 12px; }
+  .backup-actions { display: flex; gap: 10px; }
+  .btn-backup {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .btn-backup:active { background: #EFECE4; }
+
+  /* ---------- Stats tab ---------- */
+  .stat-bar-row { display: flex; align-items: center; margin-bottom: 10px; gap: 10px; }
+  .stat-bar-row .cat-name { width: 68px; font-size: 12.5px; color: var(--ink); flex-shrink: 0; }
+  .stat-bar-row .bar-track { flex: 1; height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+  .stat-bar-row .bar-fill { height: 100%; border-radius: 5px; }
+  .stat-bar-row .bar-val { width: 62px; text-align: right; font-size: 12px; font-family: 'SF Mono', monospace; color: var(--ink-soft); flex-shrink: 0; }
+
+  /* ---------- Calendar ---------- */
+  .cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .cal-header .cal-title { font-size: 15px; font-weight: 700; }
+  .cal-header .cal-nav {
+    display: flex;
+    gap: 6px;
+  }
+  .cal-header .cal-nav button {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-soft);
+    padding-bottom: 4px;
+  }
+  .cal-cell {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    position: relative;
+  }
+  .cal-cell.empty { background: transparent; border: none; }
+  .cal-cell.today { border: 2px solid var(--ink); font-weight: 700; }
+  .cal-cell.selected { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .cal-cell.out-of-trip { opacity: 0.35; }
+  .cal-cell .dot-row { display: flex; gap: 2px; margin-top: 2px; }
+  .cal-cell .mini-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .cal-cell .mini-dot.cash { background: var(--coral); }
+  .cal-cell .mini-dot.card { background: var(--blue); }
+  .cal-cell.selected .mini-dot.cash { background: #FFC7B8; }
+  .cal-cell.selected .mini-dot.card { background: #BFDCEC; }
+
+  .day-detail-card {
+    background: var(--card-2);
+    border-radius: 16px;
+    padding: 16px;
+    border: 1px solid var(--line);
+  }
+  .day-detail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .day-detail-head .ddh-date { font-size: 16px; font-weight: 700; }
+  .day-detail-head .ddh-total { font-size: 16px; font-weight: 700; font-family: 'SF Mono', monospace; }
+  .day-detail-add {
+    width: 100%;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1.5px dashed var(--line);
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 10px;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-row .dr-label { color: var(--ink-soft); }
+  .detail-row .dr-value { font-weight: 600; }
+
+  .toast {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--card);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+
+  ::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="hero">
+    <div class="hero-top">
+      <div class="trip-label">久留米大學實習</div>
+      <div class="trip-days" id="tripDays">Day —</div>
+    </div>
+    <div class="cash-remain">
+      <div class="label">剩餘現金</div>
+      <div class="amount"><span class="yen">¥</span><span class="num" id="cashRemain">0</span></div>
+    </div>
+    <div class="cash-sub">
+      <div class="item">帶來 <span class="v num" id="cashBrought">¥0</span></div>
+      <div class="item">已用現金 <span class="v num" id="cashUsed">¥0</span></div>
+    </div>
+    <div class="today-strip">
+      <div class="col">
+        <div class="t-label">今日花費（含刷卡）</div>
+        <div class="t-value num" id="todayTotal">¥0</div>
+      </div>
+      <div class="col">
+        <div class="t-label">今日刷卡</div>
+        <div class="t-value blue num" id="todayCard">¥0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">
+      <span id="sectionTitle">明細</span>
+      <span onclick="openSetup()" style="font-size:12px; color:var(--ink-soft); font-weight:500;">⚙︎ 設定</span>
+    </div>
+    <div class="filter-row">
+      <div class="chip active" data-filter="all" onclick="setFilter('all')">全部</div>
+      <div class="chip" data-filter="cash" onclick="setFilter('cash')">現金</div>
+      <div class="chip" data-filter="card" onclick="setFilter('card')">刷卡</div>
+      <div class="chip" data-filter="calendar" onclick="setFilter('calendar')">📅 日曆</div>
+      <div class="chip" data-filter="stats" onclick="setFilter('stats')">統計</div>
+    </div>
+
+    <div id="listView"></div>
+    <div id="calendarView" style="display:none;"></div>
+    <div id="statsView" style="display:none;"></div>
+  </div>
+</div>
+
+<div class="fab"><button onclick="openEntry()">＋ 記一筆</button></div>
+
+<!-- Entry Modal -->
+<div class="modal-backdrop" id="entryBackdrop">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="entryModalTitle">記一筆</h3>
+    <div class="field">
+      <label>日期</label>
+      <input type="date" id="f_date">
+    </div>
+    <div class="field">
+      <label>付款方式</label>
+      <div class="pay-toggle">
+        <div class="opt cash sel" id="payCash" onclick="selectPay('cash')">💴 現金</div>
+        <div class="opt card" id="payCard" onclick="selectPay('card')">💳 刷卡</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>類別</label>
+      <div class="cat-grid" id="catGrid"></div>
+    </div>
+    <div class="field">
+      <label>金額（日幣）</label>
+      <input type="number" inputmode="numeric" id="f_amount" placeholder="0">
+    </div>
+    <div class="field">
+      <label>備註（選填）</label>
+      <input type="text" id="f_memo" placeholder="例如：午餐 拉麵">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeEntry()">取消</button>
+      <button class="btn-save" onclick="saveEntry()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Setup Modal -->
+<div class="modal-backdrop" id="setupBackdrop">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>行前設定</h3>
+    <div class="setup-note">設定妳帶來日本的現金總額，之後每筆「現金」支出都會自動從這裡扣除；「刷卡」支出只會計入當日消費，不會影響剩餘現金。</div>
+    <div class="field">
+      <label>帶來的日幣現金總額</label>
+      <input type="number" inputmode="numeric" id="f_cashBrought" placeholder="例如：100000">
+    </div>
+    <div class="field">
+      <label>實習開始日期</label>
+      <input type="date" id="f_startDate">
+    </div>
+    <div class="field">
+      <label>實習結束日期</label>
+      <input type="date" id="f_endDate">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeSetup()">取消</button>
+      <button class="btn-save" onclick="saveSetup()">儲存設定</button>
+    </div>
+
+    <div class="backup-section">
+      <div class="backup-title">資料備份</div>
+      <div class="backup-note">換手機、清除瀏覽器資料前，先匯出備份存起來；需要時再匯入回來就能復原所有記錄。</div>
+      <div class="backup-actions">
+        <button class="btn-backup" onclick="exportData()">⬇ 匯出備份</button>
+        <button class="btn-backup" onclick="triggerImport()">⬆ 匯入備份</button>
+      </div>
+      <input type="file" id="importFileInput" accept="application/json,.json" style="display:none" onchange="handleImportFile(event)">
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-backdrop" id="detailBackdrop">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>這筆的細節</h3>
+    <div id="detailBody"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeDetail()">關閉</button>
+      <button class="btn-cancel" style="color:var(--danger); border-color:var(--danger) !important;" onclick="deleteFromDetail()">刪除</button>
+      <button class="btn-save" onclick="editFromDetail()">修改</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = [
+  {id:'food', label:'餐飲', emoji:'🍜'},
+  {id:'transport', label:'交通', emoji:'🚃'},
+  {id:'daily', label:'日用', emoji:'🧴'},
+  {id:'fun', label:'娛樂', emoji:'🎡'},
+  {id:'stay', label:'住宿', emoji:'🏠'},
+  {id:'shop', label:'購物', emoji:'🛍️'},
+  {id:'medical', label:'醫療', emoji:'💊'},
+  {id:'other', label:'其他', emoji:'📎'},
+];
+const CAT_MAP = Object.fromEntries(CATS.map(c=>[c.id,c]));
+
+let state = {
+  cashBrought: 0,
+  startDate: '2026-07-05',
+  endDate: '2026-08-09',
+  entries: [] // {id, date, cat, amount, pay, memo}
+};
+
+let currentFilter = 'all';
+let selectedPay = 'cash';
+let selectedCat = 'food';
+let editingId = null;
+let detailId = null;
+let selectedCalDate = todayStr();
+let calViewMonth = null; // 'YYYY-MM'
+
+const STORAGE_KEY = 'kurume-budget-state';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = Object.assign(state, parsed);
+    }
+  } catch (e) {
+    console.log('no existing state', e);
+  }
+  render();
+  if (!state.cashBrought) {
+    setTimeout(openSetup, 400);
+  }
+}
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.error('save failed', e);
+    showToast('儲存失敗，請再試一次');
+  }
+}
+
+function uid() { return 'e' + Date.now() + Math.random().toString(36).slice(2,7); }
+
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+
+function fmtDate(iso) {
+  const [y,m,d] = iso.split('-');
+  return `${parseInt(m)}/${parseInt(d)}`;
+}
+
+function fmtWeekday(iso) {
+  const days = ['日','一','二','三','四','五','六'];
+  const d = new Date(iso + 'T00:00:00');
+  return '週' + days[d.getDay()];
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ---------- Modal controls ---------- */
+function openEntry(entry, presetDate) {
+  editingId = entry ? entry.id : null;
+  document.getElementById('entryModalTitle').textContent = entry ? '編輯這筆' : '記一筆';
+  document.getElementById('f_date').value = entry ? entry.date : (presetDate || todayStr());
+  document.getElementById('f_amount').value = entry ? entry.amount : '';
+  document.getElementById('f_memo').value = entry ? (entry.memo||'') : '';
+  selectedPay = entry ? entry.pay : 'cash';
+  selectedCat = entry ? entry.cat : 'food';
+  renderCatGrid();
+  updatePayUI();
+  document.getElementById('entryBackdrop').classList.add('show');
+}
+function closeEntry() {
+  document.getElementById('entryBackdrop').classList.remove('show');
+}
+function selectPay(p) {
+  selectedPay = p;
+  updatePayUI();
+}
+function updatePayUI() {
+  document.getElementById('payCash').classList.toggle('sel', selectedPay === 'cash');
+  document.getElementById('payCard').classList.toggle('sel', selectedPay === 'card');
+}
+function renderCatGrid() {
+  const grid = document.getElementById('catGrid');
+  grid.innerHTML = CATS.map(c => `
+    <div class="c ${selectedCat===c.id?'sel':''}" onclick="selectCat('${c.id}')">
+      <span class="emoji">${c.emoji}</span>${c.label}
+    </div>
+  `).join('');
+}
+function selectCat(id) {
+  selectedCat = id;
+  renderCatGrid();
+}
+
+function saveEntry() {
+  const date = document.getElementById('f_date').value || todayStr();
+  const amount = parseFloat(document.getElementById('f_amount').value);
+  const memo = document.getElementById('f_memo').value.trim();
+
+  if (!amount || amount <= 0) {
+    showToast('請輸入金額');
+    return;
+  }
+
+  if (editingId) {
+    const idx = state.entries.findIndex(e => e.id === editingId);
+    if (idx > -1) {
+      state.entries[idx] = { ...state.entries[idx], date, amount, memo, pay: selectedPay, cat: selectedCat };
+    }
+  } else {
+    state.entries.push({ id: uid(), date, amount, memo, pay: selectedPay, cat: selectedCat });
+  }
+
+  persist();
+  closeEntry();
+  if (currentFilter === 'calendar') {
+    selectedCalDate = date;
+    calViewMonth = date.slice(0,7);
+  }
+  render();
+  showToast('已儲存');
+}
+
+function deleteEntry(id) {
+  state.entries = state.entries.filter(e => e.id !== id);
+  persist();
+  render();
+  showToast('已刪除');
+}
+
+function openSetup() {
+  document.getElementById('f_cashBrought').value = state.cashBrought || '';
+  document.getElementById('f_startDate').value = state.startDate;
+  document.getElementById('f_endDate').value = state.endDate;
+  document.getElementById('setupBackdrop').classList.add('show');
+}
+function closeSetup() {
+  document.getElementById('setupBackdrop').classList.remove('show');
+}
+function saveSetup() {
+  const cb = parseFloat(document.getElementById('f_cashBrought').value) || 0;
+  state.cashBrought = cb;
+  state.startDate = document.getElementById('f_startDate').value || state.startDate;
+  state.endDate = document.getElementById('f_endDate').value || state.endDate;
+  persist();
+  closeSetup();
+  render();
+  showToast('設定已更新');
+}
+
+/* ---------- Backup: export / import ---------- */
+function exportData() {
+  try {
+    const payload = {
+      app: 'kurume-budget',
+      exportedAt: new Date().toISOString(),
+      state: state
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const today = todayStr();
+    a.href = url;
+    a.download = `久留米記帳備份_${today}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast('備份檔已匯出');
+  } catch (e) {
+    console.error('export failed', e);
+    showToast('匯出失敗，請再試一次');
+  }
+}
+
+function triggerImport() {
+  document.getElementById('importFileInput').click();
+}
+
+function handleImportFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const incoming = parsed && parsed.state ? parsed.state : parsed;
+
+      if (!incoming || !Array.isArray(incoming.entries)) {
+        showToast('這不是有效的備份檔');
+        return;
+      }
+
+      const existingCount = state.entries.length;
+      const incomingCount = incoming.entries.length;
+      const msg = existingCount > 0
+        ? `目前手機上已有 ${existingCount} 筆記錄。\n\n要「取代」成備份檔裡的 ${incomingCount} 筆，還是「合併」兩邊的記錄？\n\n確定 = 合併　取消 = 取代`
+        : `匯入備份檔中的 ${incomingCount} 筆記錄？`;
+
+      const doMerge = existingCount > 0 ? confirm(msg) : true;
+
+      if (doMerge && existingCount > 0) {
+        const existingIds = new Set(state.entries.map(e => e.id));
+        const merged = [...state.entries];
+        incoming.entries.forEach(e => {
+          if (!existingIds.has(e.id)) merged.push(e);
+        });
+        state.entries = merged;
+        if (!state.cashBrought && incoming.cashBrought) state.cashBrought = incoming.cashBrought;
+        if (incoming.startDate) state.startDate = state.startDate || incoming.startDate;
+        if (incoming.endDate) state.endDate = state.endDate || incoming.endDate;
+      } else {
+        state = {
+          cashBrought: incoming.cashBrought || 0,
+          startDate: incoming.startDate || state.startDate,
+          endDate: incoming.endDate || state.endDate,
+          entries: incoming.entries
+        };
+      }
+
+      persist();
+      render();
+      showToast('備份已匯入');
+      closeSetup();
+    } catch (e) {
+      console.error('import failed', e);
+      showToast('讀取備份檔失敗');
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.filter === f));
+  if (f === 'calendar' && !calViewMonth) {
+    calViewMonth = (selectedCalDate || todayStr()).slice(0,7);
+  }
+  render();
+}
+
+/* ---------- Calendar view ---------- */
+function shiftMonth(delta) {
+  const [y,m] = calViewMonth.split('-').map(Number);
+  const d = new Date(y, m-1+delta, 1);
+  calViewMonth = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  render();
+}
+
+function renderCalendar() {
+  if (!calViewMonth) calViewMonth = (selectedCalDate || todayStr()).slice(0,7);
+  const [year, month] = calViewMonth.split('-').map(Number);
+  const firstDay = new Date(year, month-1, 1);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const startWeekday = firstDay.getDay();
+  const today = todayStr();
+
+  // totals per date
+  const totalsByDate = {};
+  const payByDate = {};
+  state.entries.forEach(e => {
+    totalsByDate[e.date] = (totalsByDate[e.date]||0) + e.amount;
+    if (!payByDate[e.date]) payByDate[e.date] = new Set();
+    payByDate[e.date].add(e.pay);
+  });
+
+  let cells = '';
+  for (let i=0; i<startWeekday; i++) cells += `<div class="cal-cell empty"></div>`;
+  for (let d=1; d<=daysInMonth; d++) {
+    const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = dateStr === today;
+    const isSel = dateStr === selectedCalDate;
+    const inTrip = (!state.startDate || dateStr >= state.startDate) && (!state.endDate || dateStr <= state.endDate);
+    const pays = payByDate[dateStr];
+    let dots = '';
+    if (pays) {
+      if (pays.has('cash')) dots += `<span class="mini-dot cash"></span>`;
+      if (pays.has('card')) dots += `<span class="mini-dot card"></span>`;
+    }
+    cells += `
+      <div class="cal-cell ${isToday?'today':''} ${isSel?'selected':''} ${inTrip?'':'out-of-trip'}" onclick="selectCalDate('${dateStr}')">
+        <div>${d}</div>
+        <div class="dot-row">${dots}</div>
+      </div>
+    `;
+  }
+
+  const monthLabel = `${year}年${month}月`;
+  const dowLabels = ['日','一','二','三','四','五','六'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+
+  const calEl = document.getElementById('calendarView');
+  calEl.innerHTML = `
+    <div class="cal-header">
+      <div class="cal-title">${monthLabel}</div>
+      <div class="cal-nav">
+        <button onclick="shiftMonth(-1)">‹</button>
+        <button onclick="shiftMonth(1)">›</button>
+      </div>
+    </div>
+    <div class="cal-grid">${dowLabels}${cells}</div>
+    <div id="dayDetailWrap"></div>
+  `;
+
+  renderDayDetail();
+}
+
+function selectCalDate(dateStr) {
+  selectedCalDate = dateStr;
+  render();
+}
+
+function renderDayDetail() {
+  const wrap = document.getElementById('dayDetailWrap');
+  if (!wrap) return;
+  const dateStr = selectedCalDate;
+  const dayEntries = state.entries.filter(e => e.date === dateStr).sort((a,b)=> (a.id > b.id ? 1 : -1));
+  const total = dayEntries.reduce((s,e)=>s+e.amount,0);
+
+  const rows = dayEntries.map(e => {
+    const cat = CAT_MAP[e.cat] || CAT_MAP.other;
+    return `
+      <div class="entry" onclick='openDetail(${JSON.stringify(e.id)})'>
+        <div class="tag-dot ${e.pay}"></div>
+        <div class="info">
+          <div class="cat">${cat.emoji} ${cat.label}</div>
+          ${e.memo ? `<div class="memo">${escapeHtml(e.memo)}</div>` : ''}
+        </div>
+        <div class="amt ${e.pay} num">¥${Math.round(e.amount).toLocaleString()}</div>
+      </div>
+    `;
+  }).join('');
+
+  wrap.innerHTML = `
+    <div class="day-detail-card">
+      <div class="day-detail-head">
+        <span class="ddh-date">${fmtDate(dateStr)} ${fmtWeekday(dateStr)}</span>
+        <span class="ddh-total num">¥${Math.round(total).toLocaleString()}</span>
+      </div>
+      ${rows || `<div class="empty-state" style="padding:20px 0;">這天還沒有記錄</div>`}
+      <button class="day-detail-add" onclick="openEntryForDate('${dateStr}')">＋ 在這天新增一筆</button>
+    </div>
+  `;
+}
+
+function openEntryForDate(dateStr) {
+  openEntry(null, dateStr);
+}
+
+/* ---------- Detail modal ---------- */
+function openDetail(id) {
+  detailId = id;
+  const e = state.entries.find(x => x.id === id);
+  if (!e) return;
+  const cat = CAT_MAP[e.cat] || CAT_MAP.other;
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-row"><span class="dr-label">日期</span><span class="dr-value">${fmtDate(e.date)} ${fmtWeekday(e.date)}</span></div>
+    <div class="detail-row"><span class="dr-label">類別</span><span class="dr-value">${cat.emoji} ${cat.label}</span></div>
+    <div class="detail-row"><span class="dr-label">付款方式</span><span class="dr-value">${e.pay==='cash' ? '💴 現金' : '💳 刷卡'}</span></div>
+    <div class="detail-row"><span class="dr-label">金額</span><span class="dr-value num">¥${Math.round(e.amount).toLocaleString()}</span></div>
+    ${e.memo ? `<div class="detail-row"><span class="dr-label">備註</span><span class="dr-value">${escapeHtml(e.memo)}</span></div>` : ''}
+  `;
+  document.getElementById('detailBackdrop').classList.add('show');
+}
+function closeDetail() {
+  document.getElementById('detailBackdrop').classList.remove('show');
+  detailId = null;
+}
+function editFromDetail() {
+  const e = state.entries.find(x => x.id === detailId);
+  closeDetail();
+  if (e) openEntry(e);
+}
+function deleteFromDetail() {
+  if (!detailId) return;
+  if (confirm('要刪除這筆紀錄嗎？此動作無法復原。')) {
+    deleteEntry(detailId);
+    closeDetail();
+  }
+}
+
+/* ---------- Rendering ---------- */
+function render() {
+  renderHero();
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('statsView').style.display = 'none';
+  document.getElementById('calendarView').style.display = 'none';
+
+  if (currentFilter === 'stats') {
+    document.getElementById('statsView').style.display = 'block';
+    renderStats();
+  } else if (currentFilter === 'calendar') {
+    document.getElementById('calendarView').style.display = 'block';
+    renderCalendar();
+  } else {
+    document.getElementById('listView').style.display = 'block';
+    renderList();
+  }
+}
+
+function renderHero() {
+  const cashUsed = state.entries.filter(e => e.pay === 'cash').reduce((s,e)=>s+e.amount,0);
+  const cashRemain = state.cashBrought - cashUsed;
+  document.getElementById('cashRemain').textContent = Math.round(cashRemain).toLocaleString();
+  document.getElementById('cashBrought').textContent = '¥' + Math.round(state.cashBrought).toLocaleString();
+  document.getElementById('cashUsed').textContent = '¥' + Math.round(cashUsed).toLocaleString();
+
+  const today = todayStr();
+  const todayEntries = state.entries.filter(e => e.date === today);
+  const todayTotal = todayEntries.reduce((s,e)=>s+e.amount,0);
+  const todayCard = todayEntries.filter(e=>e.pay==='card').reduce((s,e)=>s+e.amount,0);
+  document.getElementById('todayTotal').textContent = '¥' + Math.round(todayTotal).toLocaleString();
+  document.getElementById('todayCard').textContent = '¥' + Math.round(todayCard).toLocaleString();
+
+  // trip day counter
+  if (state.startDate && state.endDate) {
+    const start = new Date(state.startDate + 'T00:00:00');
+    const end = new Date(state.endDate + 'T00:00:00');
+    const now = new Date(today + 'T00:00:00');
+    const totalDays = Math.round((end-start)/86400000) + 1;
+    const dayN = Math.round((now-start)/86400000) + 1;
+    if (dayN < 1) {
+      document.getElementById('tripDays').textContent = `開始前 ${1-dayN} 天`;
+    } else if (dayN > totalDays) {
+      document.getElementById('tripDays').textContent = `已結束`;
+    } else {
+      document.getElementById('tripDays').textContent = `Day ${dayN} / ${totalDays}`;
+    }
+  }
+}
+
+function renderList() {
+  let entries = [...state.entries];
+  if (currentFilter === 'cash') entries = entries.filter(e => e.pay === 'cash');
+  if (currentFilter === 'card') entries = entries.filter(e => e.pay === 'card');
+
+  const listEl = document.getElementById('listView');
+
+  if (entries.length === 0) {
+    listEl.innerHTML = `<div class="empty-state">還沒有記錄，點下方「＋ 記一筆」開始記帳吧</div>`;
+    return;
+  }
+
+  entries.sort((a,b) => b.date.localeCompare(a.date) || 0);
+
+  const groups = {};
+  entries.forEach(e => {
+    if (!groups[e.date]) groups[e.date] = [];
+    groups[e.date].push(e);
+  });
+
+  const dates = Object.keys(groups).sort((a,b) => b.localeCompare(a));
+
+  listEl.innerHTML = dates.map(date => {
+    const items = groups[date];
+    const total = items.reduce((s,e)=>s+e.amount,0);
+    const rows = items.map(e => {
+      const cat = CAT_MAP[e.cat] || CAT_MAP.other;
+      return `
+        <div class="entry" onclick='openDetail(${JSON.stringify(e.id)})'>
+          <div class="tag-dot ${e.pay}"></div>
+          <div class="info">
+            <div class="cat">${cat.emoji} ${cat.label}</div>
+            ${e.memo ? `<div class="memo">${escapeHtml(e.memo)}</div>` : ''}
+          </div>
+          <div class="amt ${e.pay} num">¥${Math.round(e.amount).toLocaleString()}</div>
+          <div class="del">›</div>
+        </div>
+      `;
+    }).join('');
+    return `
+      <div class="day-group">
+        <div class="day-head">
+          <span class="d-date">${fmtDate(date)} ${fmtWeekday(date)}</span>
+          <span class="d-total num">¥${Math.round(total).toLocaleString()}</span>
+        </div>
+        ${rows}
+      </div>
+    `;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderStats() {
+  const el = document.getElementById('statsView');
+  if (state.entries.length === 0) {
+    el.innerHTML = `<div class="empty-state">還沒有資料可以統計</div>`;
+    return;
+  }
+
+  const byCat = {};
+  let grandTotal = 0;
+  state.entries.forEach(e => {
+    byCat[e.cat] = (byCat[e.cat] || 0) + e.amount;
+    grandTotal += e.amount;
+  });
+
+  const sorted = Object.entries(byCat).sort((a,b) => b[1]-a[1]);
+  const colors = ['#E8846B','#6B93B0','#D9B25E','#8FAE7B','#A889B8','#C77B9B','#7B9BC7','#B8967A'];
+
+  const cashTotal = state.entries.filter(e=>e.pay==='cash').reduce((s,e)=>s+e.amount,0);
+  const cardTotal = state.entries.filter(e=>e.pay==='card').reduce((s,e)=>s+e.amount,0);
+
+  el.innerHTML = `
+    <div style="margin-bottom:20px;">
+      <div style="font-size:13px; color:var(--ink-soft); margin-bottom:10px; font-weight:700;">現金 vs 刷卡</div>
+      <div class="stat-bar-row">
+        <div class="cat-name">💴 現金</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${grandTotal? (cashTotal/grandTotal*100):0}%; background:var(--coral);"></div></div>
+        <div class="bar-val num">¥${Math.round(cashTotal).toLocaleString()}</div>
+      </div>
+      <div class="stat-bar-row">
+        <div class="cat-name">💳 刷卡</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${grandTotal? (cardTotal/grandTotal*100):0}%; background:var(--blue);"></div></div>
+        <div class="bar-val num">¥${Math.round(cardTotal).toLocaleString()}</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:13px; color:var(--ink-soft); margin-bottom:10px; font-weight:700;">類別分布（總計 ¥${Math.round(grandTotal).toLocaleString()}）</div>
+      ${sorted.map(([catId, val], i) => {
+        const cat = CAT_MAP[catId] || CAT_MAP.other;
+        const pct = grandTotal ? (val/grandTotal*100) : 0;
+        return `
+          <div class="stat-bar-row">
+            <div class="cat-name">${cat.emoji} ${cat.label}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${colors[i%colors.length]};"></div></div>
+            <div class="bar-val num">¥${Math.round(val).toLocaleString()}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+renderCatGrid();
+loadState();
+</script>
+</body>
+</html>
